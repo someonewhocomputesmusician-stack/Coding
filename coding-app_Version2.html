@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Complete Code Editor - HTML, CSS, JavaScript with Live Preview">
+    <title>💻 Complete Code Editor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #1e1e1e;
+            color: #e0e0e0;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* ========== HEADER ========== */
+        header {
+            background: linear-gradient(90deg, #252526 0%, #2d2d30 100%);
+            border-bottom: 1px solid #3e3e42;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #007acc, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-name {
+            font-size: 13px;
+            color: #858585;
+            padding: 4px 8px;
+            background: #1e1e1e;
+            border-radius: 3px;
+            border: 1px solid #3e3e42;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #007acc, #005a9e);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 122, 204, 0.4);
+            background: linear-gradient(135deg, #0098ff, #0077cc);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-snippet {
+            background: linear-gradient(135deg, #6c5ce7, #5f3dc4);
+        }
+
+        .btn-snippet:hover {
+            background: linear-gradient(135deg, #7c6ce7, #6f4dd4);
+            box-shadow: 0 4px 12px rgba(108, 92, 231, 0.4);
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #27ae60, #229954);
+        }
+
+        .btn-download:hover {
+            background: linear-gradient(135deg, #37be70, #2aa964);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.4);
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+
+        .btn-clear:hover {
+            background: linear-gradient(135deg, #f7625c, #d0493b);
+            box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
+        }
+
+        /* ========== MAIN CONTENT ========== */
+        .content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            gap: 0;
+        }
+
+        .editor-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #3e3e42;
+            overflow: hidden;
+        }
+
+        .preview-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #1e1e1e;
+        }
+
+        /* ========== TABS ========== */
+        .tabs-container {
+            display: flex;
+            background: #252526;
+            border-bottom: 1px solid #3e3e42;
+            user-select: none;
+        }
+
+        .tab {
+            padding: 10px 16px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: #858585;
+            border-bottom: 2px solid transparent;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin: 0;
+            border-radius: 0;
+            position: relative;
+        }
+
+        .tab:hover {
+            background: #2d2d30;
+            color: #cccccc;
+        }
+
+        .tab.active {
+            color: #007acc;
+            border-bottom-color: #007acc;
+            background: #1e1e1e;
+        }
+
+        /* ========== EDITOR ========== */
+        .editor-wrapper {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .code-highlight {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow: auto;
+            pointer-events: none;
+            z-index: 1;
+            color: transparent;
+            background: #1e1e1e;
+        }
+
+        textarea.editor {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 12px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #d4d4d4;
+            background: rgba(30, 30, 30, 0.9);
+            border: none;
+            resize: none;
+            outline: none;
+            z-index: 2;
+            caret-color: #d4d4d4;
+            overflow: auto;
+            tab-size: 4;
+        }
+
+        textarea.editor::selection {
+            background: rgba(0, 122, 204, 0.5);
+        }
+
+        /* ========== PREVIEW ========== */
+        .preview-header {
+            background: #252526;
+            border-bottom: 1px solid #3e3e42;
+            padding: 10px 16px;
+            font-size: 13px;
+            color: #858585;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preview-status {
+            font-size: 12px;
+            color: #27ae60;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #27ae60;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        iframe {
+            flex: 1;
+            border: none;
+            background: white;
+            width: 100%;
+        }
+
+        /* ========== STATUS BAR ========== */
+        .status-bar {
+            background: #007acc;
+            color: white;
+            padding: 5px 20px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #3e3e42;
+            min-height: 22px;
+        }
+
+        .status-item {
+            display: flex;
+            gap: 20px;
+        }
+
+        /* ========== MODAL ========== */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            animation: fadeIn 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #252526 0%, #1e1e1e 100%);
+            margin: 5% auto;
+            padding: 25px;
+            width: 90%;
+            max-width: 700px;
+            border-radius: 8px;
+            border: 1px solid #3e3e42;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-btn {
+            background: transparent;
+            color: #858585;
+            font-size: 28px;
+            cursor: pointer;
+            padding: 0;
+            width: auto;
+            height: auto;
+            border: none;
+            transition: color 0.3s ease;
+        }
+
+        .close-btn:hover {
+            color: #e0e0e0;
+        }
+
+        /* ========== SNIPPETS ========== */
+        .snippets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .snippet-card {
+            background: rgba(30, 30, 30, 0.8);
+            border: 1px solid #3e3e42;
+            padding: 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid #007acc;
+        }
+
+        .snippet-card:hover {
+            background: rgba(40, 40, 40, 0.9);
+            border-left-color: #0098ff;
+            transform: translateX(5px) translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 122, 204, 0.3);
+        }
+
+        .snippet-title {
+            font-weight: 600;
+            color: #007acc;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .snippet-description {
+            font-size: 12px;
+            color: #858585;
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 1024px) {
+            .content {
+                flex-direction: column;
+            }
+
+            .editor-panel {
+                border-right: none;
+                border-bottom: 1px solid #3e3e42;
+            }
+
+            .preview-panel {
+                min-height: 300px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 10px;
+                padding: 10px;
+            }
+
+            .header-left {
+                width: 100%;
+            }
+
+            .header-right {
+                width: 100%;
+                justify-content: flex-start;
+            }
+
+            button {
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+
+            .logo {
+                font-size: 18px;
+            }
+        }
+
+        /* ========== SYNTAX HIGHLIGHTING ========== */
+        .hljs {
+            background: transparent !important;
+            padding: 0 !important;
+        }
+
+        .hljs-tag,
+        .hljs-name,
+        .hljs-attr {
+            color: #d7ba7d;
+        }
+
+        .hljs-string {
+            color: #ce9178;
+        }
+
+        .hljs-number,
+        .hljs-literal {
+            color: #b5cea8;
+        }
+
+        .hljs-function {
+            color: #dcdcaa;
+        }
+
+        /* ========== SCROLLBAR ========== */
+        ::-webkit-scrollbar {
+            width: 12px;
+            height: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3e3e42;
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4e4e4e;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- HEADER -->
+        <header>
+            <div class="header-left">
+                <div class="logo">💻 CodeEditor</div>
+                <div class="file-name" id="fileName">untitled.html</div>
+            </div>
+            <div class="header-right">
+                <button class="btn-snippet" onclick="openSnippetsModal()">📚 Snippets</button>
+                <button class="btn-download" onclick="downloadCode()">⬇️ Download</button>
+                <button class="btn-clear" onclick="clearAllCode()">🗑️ Clear</button>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <div class="content">
+            <!-- EDITOR PANEL -->
+            <div class="editor-panel">
+                <div class="tabs-container">
+                    <button class="tab active" onclick="switchTab('html')">
+                        <span>&lt;</span> HTML
+                    </button>
+                    <button class="tab" onclick="switchTab('css')">
+                        <span>{ }</span> CSS
+                    </button>
+                    <button class="tab" onclick="switchTab('js')">
+                        <span>&lt;/&gt;</span> JavaScript
+                    </button>
+                </div>
+
+                <div class="editor-wrapper">
+                    <div class="code-highlight" id="highlighter"></div>
+                    <textarea class="editor" id="htmlEditor" placeholder="Enter your HTML code here..."></textarea>
+                    <textarea class="editor" id="cssEditor" placeholder="Enter your CSS code here..." style="display:none;"></textarea>
+                    <textarea class="editor" id="jsEditor" placeholder="Enter your JavaScript code here..." style="display:none;"></textarea>
+                </div>
+            </div>
+
+            <!-- PREVIEW PANEL -->
+            <div class="preview-panel">
+                <div class="preview-header">
+                    👁️ Live Preview
+                    <div class="preview-status">
+                        <div class="status-dot"></div>
+                        <span>Ready</span>
+                    </div>
+                </div>
+                <iframe id="preview" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+            </div>
+        </div>
+
+        <!-- STATUS BAR -->
+        <div class="status-bar">
+            <div class="status-item">
+                <span id="lineCol">Line 1, Column 1</span>
+                <span id="charCount">Characters: 0</span>
+            </div>
+            <span id="mode">HTML</span>
+        </div>
+    </div>
+
+    <!-- SNIPPETS MODAL -->
+    <div id="snippetsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>📚 Code Snippets</span>
+                <button class="close-btn" onclick="closeSnippetsModal()">&times;</button>
+            </div>
+            <div class="snippets-grid" id="snippetsGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        // ========== EDITOR ELEMENTS ==========
+        const htmlEditor = document.getElementById('htmlEditor');
+        const cssEditor = document.getElementById('cssEditor');
+        const jsEditor = document.getElementById('jsEditor');
+        const preview = document.getElementById('preview');
+        const highlighter = document.getElementById('highlighter');
+        const snippetsModal = document.getElementById('snippetsModal');
+        const snippetsGrid = document.getElementById('snippetsGrid');
+        const fileName = document.getElementById('fileName');
+
+        // ========== CODE SNIPPETS DATABASE ==========
+        const snippetsDatabase = [
+            {
+                id: 1,
+                name: '👋 Hello World',
+                description: 'Basic HTML structure with greeting',
+                html: '<div style="text-align: center; padding: 50px; font-family: Arial;">\n  <h1>Hello, World! 👋</h1>\n  <p>Welcome to the Code Editor</p>\n  <p style="color: #666; font-size: 14px;">Edit code and see live preview →</p>\n</div>',
+                css: 'body {\n  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n  margin: 0;\n  min-height: 100vh;\n}\n\ndiv {\n  color: white;\n}\n\nh1 {\n  font-size: 48px;\n  margin: 0;\n  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);\n}\n\np {\n  font-size: 18px;\n  margin: 10px 0;\n}',
+                js: 'console.log("🎉 Welcome to the Code Editor!");\nconsole.log("Start coding and see live preview");'
+            },
+            {
+                id: 2,
+                name: '🔢 Counter App',
+                description: 'Interactive counter with buttons',
+                html: '<div class="counter-container">\n  <h2>Counter</h2>\n  <div class="display">Count: <span id="count">0</span></div>\n  <div class="buttons">\n    <button onclick="decrement()">-</button>\n    <button onclick="increment()">+</button>\n    <button onclick="reset()" class="reset">Reset</button>\n  </div>\n</div>',
+                css: '.counter-container {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  min-height: 100vh;\n  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n  font-family: Arial, sans-serif;\n  color: white;\n}\n\nh2 {\n  font-size: 32px;\n  margin-bottom: 20px;\n}\n\n.display {\n  font-size: 48px;\n  font-weight: bold;\n  margin-bottom: 30px;\n  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);\n}\n\n.buttons {\n  display: flex;\n  gap: 10px;\n}\n\nbutton {\n  width: 60px;\n  height: 60px;\n  font-size: 24px;\n  border: none;\n  border-radius: 50%;\n  background: white;\n  color: #667eea;\n  cursor: pointer;\n  font-weight: bold;\n  transition: all 0.3s ease;\n  box-shadow: 0 4px 15px rgba(0,0,0,0.2);\n}\n\nbutton:hover {\n  transform: scale(1.1);\n  box-shadow: 0 6px 20px rgba(0,0,0,0.3);\n}\n\nbutton:active {\n  transform: scale(0.95);\n}\n\n.reset {\n  width: auto;\n  padding: 10px 20px;\n  border-radius: 5px;\n}\n\n#count {\n  font-weight: bold;\n}',
+                js: 'let count = 0;\n\nfunction increment() {\n  count++;\n  updateDisplay();\n}\n\nfunction decrement() {\n  count--;\n  updateDisplay();\n}\n\nfunction reset() {\n  count = 0;\n  updateDisplay();\n}\n\nfunction updateDisplay() {\n  document.getElementById("count").textContent = count;\n}'
+            },
+            {
+                id: 3,
+                name: '✅ To-Do List',
+                description: 'Task management app',
+                html: '<div class="todo-app">\n  <h1>My Tasks</h1>\n  <div class="input-box">\n    <input type="text" id="taskInput" placeholder="Add a new task..." onkeypress="handleKeyPress(event)">\n    <button onclick="addTask()">Add</button>\n  </div>\n  <ul id="taskList" class="task-list"></ul>\n</div>',
+                css: '.todo-app {\n  max-width: 500px;\n  margin: 40px auto;\n  padding: 30px;\n  background: white;\n  border-radius: 10px;\n  box-shadow: 0 4px 15px rgba(0,0,0,0.1);\n  font-family: Arial, sans-serif;\n}\n\nh1 {\n  color: #333;\n  text-align: center;\n  margin-bottom: 20px;\n}\n\n.input-box {\n  display: flex;\n  gap: 10px;\n  margin-bottom: 20px;\n}\n\ninput {\n  flex: 1;\n  padding: 10px 15px;\n  border: 1px solid #ddd;\n  border-radius: 5px;\n  font-size: 14px;\n}\n\nbutton {\n  padding: 10px 20px;\n  background: #007acc;\n  color: white;\n  border: none;\n  border-radius: 5px;\n  cursor: pointer;\n  font-weight: bold;\n}\n\nbutton:hover {\n  background: #005a9e;\n}\n\n.task-list {\n  list-style: none;\n  padding: 0;\n}\n\n.task-item {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  padding: 12px;\n  background: #f5f5f5;\n  margin: 8px 0;\n  border-radius: 5px;\n  border-left: 4px solid #007acc;\n}\n\n.task-item.completed {\n  opacity: 0.6;\n}\n\n.task-item.completed span {\n  text-decoration: line-through;\n}\n\n.delete-btn {\n  background: #e74c3c;\n  color: white;\n  border: none;\n  padding: 5px 10px;\n  border-radius: 3px;\n  cursor: pointer;\n  font-size: 12px;\n}\n\n.delete-btn:hover {\n  background: #c0392b;\n}',
+                js: 'function addTask() {\n  const input = document.getElementById("taskInput");\n  const taskList = document.getElementById("taskList");\n  \n  if (input.value.trim() === "") {\n    alert("Please enter a task!");\n    return;\n  }\n  \n  const li = document.createElement("li");\n  li.className = "task-item";\n  li.innerHTML = `\n    <span>${input.value}</span>\n    <button class="delete-btn" onclick="this.parentElement.remove()">Delete</button>\n  `;\n  \n  taskList.appendChild(li);\n  input.value = "";\n  input.focus();\n}\n\nfunction handleKeyPress(event) {\n  if (event.key === "Enter") {\n    addTask();\n  }\n}'
+            },
+            {
+                id: 4,
+                name: '🎨 Color Picker',
+                description: 'Interactive color palette',
+                html: '<div class="color-picker">\n  <h1>Color Picker</h1>\n  <div class="color-display" id="colorBox"></div>\n  <input type="color" id="colorInput" onchange="changeColor()" value="#007acc">\n  <div class="color-code">\n    <p>HEX: <span id="colorCode">#007ACC</span></p>\n    <button onclick="copyToClipboard()">📋 Copy</button>\n  </div>\n</div>',
+                css: '.color-picker {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  min-height: 100vh;\n  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);\n  font-family: Arial, sans-serif;\n  gap: 30px;\n}\n\nh1 {\n  color: #333;\n  font-size: 36px;\n  margin: 0;\n}\n\n.color-display {\n  width: 250px;\n  height: 250px;\n  border-radius: 15px;\n  background: #007acc;\n  box-shadow: 0 8px 30px rgba(0,0,0,0.2);\n  transition: background 0.3s ease;\n}\n\ninput[type="color"] {\n  width: 150px;\n  height: 150px;\n  border: none;\n  border-radius: 50%;\n  cursor: pointer;\n  box-shadow: 0 4px 15px rgba(0,0,0,0.1);\n}\n\n.color-code {\n  display: flex;\n  align-items: center;\n  gap: 20px;\n  background: white;\n  padding: 20px 30px;\n  border-radius: 10px;\n  box-shadow: 0 4px 15px rgba(0,0,0,0.1);\n}\n\np {\n  margin: 0;\n  font-size: 18px;\n  font-weight: bold;\n  color: #333;\n}\n\nspan {\n  color: #007acc;\n  font-family: monospace;\n}\n\nbutton {\n  padding: 10px 15px;\n  background: #27ae60;\n  color: white;\n  border: none;\n  border-radius: 5px;\n  cursor: pointer;\n  font-weight: bold;\n}\n\nbutton:hover {\n  background: #229954;\n}',
+                js: 'function changeColor() {\n  const color = document.getElementById("colorInput").value;\n  document.getElementById("colorBox").style.background = color;\n  document.getElementById("colorCode").textContent = color.toUpperCase();\n}\n\nfunction copyToClipboard() {\n  const colorCode = document.getElementById("colorCode").textContent;\n  navigator.clipboard.writeText(colorCode).then(() => {\n    alert("Copied to clipboard: " + colorCode);\n  });\n}'
+            },
+            {
+                id: 5,
+                name: '🧮 Calculator',
+                description: 'Basic calculator app',
+                html: '<div class="calculator">\n  <input type="text" id="display" readonly>\n  <div class="buttons">\n    <button onclick="appendChar(\'7\')">7</button>\n    <button onclick="appendChar(\'8\')">8</button>\n    <button onclick="appendChar(\'9\')">9</button>\n    <button onclick="appendChar(\'/\')" class="operator">÷</button>\n    \n    <button onclick="appendChar(\'4\')">4</button>\n    <button onclick="appendChar(\'5\')">5</button>\n    <button onclick="appendChar(\'6\')">6</button>\n    <button onclick="appendChar(\'*\')" class="operator">×</button>\n    \n    <button onclick="appendChar(\'1\')">1</button>\n    <button onclick="appendChar(\'2\')">2</button>\n    <button onclick="appendChar(\'3\')">3</button>\n    <button onclick="appendChar(\'-\')" class="operator">−</button>\n    \n    <button onclick="appendChar(\'0\')" class="zero">0</button>\n    <button onclick="appendChar(\'.\')">.</button>\n    <button onclick="calculate()" class="equals">=</button>\n    <button onclick="appendChar(\'+\')" class="operator">+</button>\n    \n    <button onclick="backspace()" class="clear">⌫</button>\n    <button onclick="clearDisplay()" class="clear" style="grid-column: span 3;">Clear</button>\n  </div>\n</div>',
+                css: '.calculator {\n  width: 300px;\n  margin: 50px auto;\n  padding: 20px;\n  background: #333;\n  border-radius: 10px;\n  box-shadow: 0 8px 30px rgba(0,0,0,0.3);\n}\n\n#display {\n  width: 100%;\n  padding: 20px;\n  font-size: 24px;\n  background: #222;\n  color: #fff;\n  border: none;\n  border-radius: 5px;\n  text-align: right;\n  margin-bottom: 15px;\n  box-sizing: border-box;\n}\n\n.buttons {\n  display: grid;\n  grid-template-columns: repeat(4, 1fr);\n  gap: 8px;\n}\n\nbutton {\n  padding: 15px;\n  font-size: 18px;\n  background: #444;\n  color: white;\n  border: none;\n  border-radius: 5px;\n  cursor: pointer;\n  font-weight: bold;\n  transition: all 0.3s ease;\n}\n\nbutton:hover {\n  background: #555;\n  transform: translateY(-2px);\n}\n\nbutton:active {\n  transform: translateY(0);\n}\n\n.operator {\n  background: #007acc;\n}\n\n.operator:hover {\n  background: #0098ff;\n}\n\n.equals {\n  background: #27ae60;\n}\n\n.equals:hover {\n  background: #2ecc71;\n}\n\n.clear {\n  background: #e74c3c;\n}\n\n.clear:hover {\n  background: #ec7063;\n}',
+                js: 'let display = document.getElementById("display");\n\nfunction appendChar(char) {\n  if (display.value === "Error") {\n    display.value = char;\n  } else {\n    display.value += char;\n  }\n}\n\nfunction clearDisplay() {\n  display.value = "";\n}\n\nfunction backspace() {\n  display.value = display.value.slice(0, -1);\n}\n\nfunction calculate() {\n  try {\n    const result = eval(display.value);\n    display.value = result;\n  } catch (e) {\n    display.value = "Error";\n  }\n}'
+            },
+            {
+                id: 6,
+                name: '🎬 Animated Card',
+                description: 'Beautiful animated card hover effect',
+                html: '<div class="card-container">\n  <div class="card">\n    <div class="card-image"></div>\n    <div class="card-content">\n      <h2>Amazing Product</h2>\n      <p>This is a beautiful card with hover animations</p>\n      <button>Learn More</button>\n    </div>\n  </div>\n</div>',
+                css: '.card-container {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 100vh;\n  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n  font-family: Arial, sans-serif;\n}\n\n.card {\n  width: 300px;\n  background: white;\n  border-radius: 10px;\n  overflow: hidden;\n  box-shadow: 0 4px 15px rgba(0,0,0,0.1);\n  transition: all 0.3s ease;\n  cursor: pointer;\n}\n\n.card:hover {\n  transform: translateY(-10px) scale(1.02);\n  box-shadow: 0 12px 30px rgba(0,0,0,0.2);\n}\n\n.card-image {\n  width: 100%;\n  height: 200px;\n  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n  animation: gradientShift 3s ease infinite;\n}\n\n@keyframes gradientShift {\n  0%, 100% {\n    background-position: 0% 50%;\n  }\n  50% {\n    background-position: 100% 50%;\n  }\n}\n\n.card-content {\n  padding: 25px;\n}\n\nh2 {\n  margin: 0 0 10px 0;\n  color: #333;\n}\n\np {\n  color: #666;\n  font-size: 14px;\n  margin: 0 0 20px 0;\n}\n\nbutton {\n  width: 100%;\n  padding: 10px;\n  background: #007acc;\n  color: white;\n  border: none;\n  border-radius: 5px;\n  cursor: pointer;\n  font-weight: bold;\n  transition: all 0.3s ease;\n}\n\nbutton:hover {\n  background: #005a9e;\n}',
+                js: 'console.log("Animated card loaded!");\ndocument.querySelector(".card").addEventListener("click", function() {\n  alert("Card clicked!");\n});'
+            }
+        ];
+
+        // ========== INITIALIZATION ==========
+        function init() {
+            htmlEditor.focus();
+            setupEventListeners();
+            renderSnippets();
+            updatePreview();
+        }
+
+        // ========== EVENT LISTENERS ==========
+        function setupEventListeners() {
+            [htmlEditor, cssEditor, jsEditor].forEach(editor => {
+                editor.addEventListener('input', function() {
+                    updatePreview();
+                    updateHighlight();
+                    updateStats();
+                });
+                
+                editor.addEventListener('scroll', function() {
+                    highlighter.scrollTop = this.scrollTop;
+                    highlighter.scrollLeft = this.scrollLeft;
+                });
+
+                editor.addEventListener('keydown', function(e) {
+                    if (e.key === 'Tab') {
+                        e.preventDefault();
+                        const start = this.selectionStart;
+                        const end = this.selectionEnd;
+                        this.value = this.value.substring(0, start) + '\t' + this.value.substring(end);
+                        this.selectionStart = this.selectionEnd = start + 1;
+                        this.dispatchEvent(new Event('input'));
+                    }
+                });
+            });
+        }
+
+        // ========== SWITCH TABS ==========
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab');
+            const editors = document.querySelectorAll('.editor');
+
+            tabs.forEach(t => t.classList.remove('active'));
+            editors.forEach(e => e.style.display = 'none');
+
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Editor').style.display = 'block';
+            document.getElementById(tab + 'Editor').focus();
+
+            document.getElementById('mode').textContent = tab.toUpperCase();
+            updateHighlight();
+        }
+
+        // ========== HIGHLIGHT CODE ==========
+        function updateHighlight() {
+            const currentEditor = document.querySelector('.editor:not([style*="display: none"])');
+            if (currentEditor) {
+                highlighter.textContent = currentEditor.value;
+                highlighter.style.color = 'transparent';
+                try {
+                    hljs.highlightElement(highlighter);
+                } catch (e) {
+                    // Fallback if hljs fails
+                }
+            }
+        }
+
+        // ========== UPDATE STATS ==========
+        function updateStats() {
+            const currentEditor = document.querySelector('.editor:not([style*="display: none"])');
+            if (currentEditor) {
+                const lines = currentEditor.value.substring(0, currentEditor.selectionStart).split('\n');
+                const line = lines.length;
+                const col = lines[lines.length - 1].length + 1;
+                document.getElementById('lineCol').textContent = `Line ${line}, Column ${col}`;
+                document.getElementById('charCount').textContent = `Characters: ${currentEditor.value.length}`;
+            }
+        }
+
+        // ========== UPDATE PREVIEW ==========
+        function updatePreview() {
+            const html = htmlEditor.value;
+            const css = `<style>${cssEditor.value}</style>`;
+            const js = `<script>${jsEditor.value}<\/script>`;
+            const fullContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preview</title>
+    ${css}
+</head>
+<body>
+    ${html}
+    ${js}
+</body>
+</html>`;
+
+            try {
+                const blob = new Blob([fullContent], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                preview.src = url;
+            } catch (e) {
+                console.error('Preview error:', e);
+            }
+        }
+
+        // ========== DOWNLOAD CODE ==========
+        function downloadCode() {
+            const html = htmlEditor.value;
+            const css = cssEditor.value;
+            const js = jsEditor.value;
+            const fullContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Project</title>
+    <style>
+${css}
+    </style>
+</head>
+<body>
+${html}
+    <script>
+${js}
+    <\/script>
+</body>
+</html>`;
+
+            const blob = new Blob([fullContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'index.html';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ========== CLEAR ALL CODE ==========
+        function clearAllCode() {
+            if (confirm('Are you sure you want to clear all code? This action cannot be undone.')) {
+                htmlEditor.value = '';
+                cssEditor.value = '';
+                jsEditor.value = '';
+                updatePreview();
+                updateHighlight();
+                updateStats();
+                htmlEditor.focus();
+            }
+        }
+
+        // ========== SNIPPETS MODAL ==========
+        function renderSnippets() {
+            snippetsGrid.innerHTML = '';
+            snippetsDatabase.forEach(snippet => {
+                const card = document.createElement('div');
+                card.className = 'snippet-card';
+                card.innerHTML = `
+                    <div class="snippet-title">${snippet.name}</div>
+                    <div class="snippet-description">${snippet.description}</div>
+                `;
+                card.onclick = () => loadSnippet(snippet.id);
+                snippetsGrid.appendChild(card);
+            });
+        }
+
+        function openSnippetsModal() {
+            snippetsModal.style.display = 'block';
+        }
+
+        function closeSnippetsModal() {
+            snippetsModal.style.display = 'none';
+        }
+
+        function loadSnippet(id) {
+            const snippet = snippetsDatabase.find(s => s.id === id);
+            if (snippet) {
+                htmlEditor.value = snippet.html;
+                cssEditor.value = snippet.css;
+                jsEditor.value = snippet.js;
+                updatePreview();
+                updateHighlight();
+                updateStats();
+                closeSnippetsModal();
+                document.querySelector('.tab.active').classList.remove('active');
+                document.querySelector('.tab').classList.add('active');
+                document.getElementById('htmlEditor').style.display = 'block';
+                document.getElementById('cssEditor').style.display = 'none';
+                document.getElementById('jsEditor').style.display = 'none';
+                document.getElementById('mode').textContent = 'HTML';
+            }
+        }
+
+        // ========== MODAL CLOSE ==========
+        window.onclick = function(e) {
+            if (e.target === snippetsModal) {
+                closeSnippetsModal();
+            }
+        };
+
+        // ========== START APP ==========
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
